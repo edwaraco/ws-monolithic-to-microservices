@@ -80,3 +80,12 @@ networks:
   users:
     name: users
     driver: bridge
+  admin:
+    name: admin
+    driver: bridge
+  ambassador:
+    name: ambassador
+    driver: bridge
+  checkout:
+    name: checkout
+    driver: bridge

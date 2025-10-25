@@ -9,6 +9,13 @@ services:
       KAFKA_TOPIC: email_topic
       SMTP_HOST: mailhog
       SMTP_PORT: 1025
+      OLD_DB_HOST: host.docker.internal
+      OLD_DB_PORT: 33066
+      OLD_DB_DATABASE: ambassador
+      OLD_DB_USERNAME: root
+      OLD_DB_PASSWORD: root
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - .:/app
       - /app/node_modules

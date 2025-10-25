@@ -16,6 +16,13 @@ services:
       DB_DATABASE: admin
       DB_USERNAME: root
       DB_PASSWORD: root
+      OLD_DB_HOST: host.docker.internal
+      OLD_DB_PORT: 33066
+      OLD_DB_DATABASE: ambassador
+      OLD_DB_USERNAME: root
+      OLD_DB_PASSWORD: root
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - .:/app
       - /app/node_modules
@@ -62,6 +69,3 @@ services:
       - .dbdata:/var/lib/mysql
     networks:
       - admin
-
-networks:
-  admin:

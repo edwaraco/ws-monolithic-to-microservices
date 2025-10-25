@@ -209,17 +209,44 @@ npm run update:rankings
 
 ### Option 2: Run the Microservices
 
+**IMPORTANT: Prerequisites for Microservices**
+
+Before running the microservices, you must have the monolithic database running and seeded. The microservices will migrate data from the monolith during the seeding process.
+
 ```bash
-# Navigate to microservices directory
-cd node-microservices
+# STEP 1: Start and seed the monolith first
+cd node-ambassador
+docker compose up -d
+
+# Seed the monolith database
+npm run seed:ambassadors
+npm run seed:products
+npm run seed:links
+npm run seed:orders
+npm run update:rankings
+
+# STEP 2: Navigate to microservices directory
+cd ../node-microservices
 
 # Start all microservices (this may take a few minutes on first run)
 docker compose up --build
 
 # Wait for all services to be healthy (watch for "Kafka topics created successfully!")
-# Then seed the databases in new terminals:
-cd admin && npm run seed:products
-cd ../ambassador && npm run seed:links
+# STEP 3: Migrate data from monolith to microservices
+# The seeders will connect to the monolith database and copy data to microservices
+docker exec users_ms npm run seed:users
+docker exec node-microservices-admin_backend-1 npm run seed:products
+docker exec node-microservices-admin_backend-1 npm run seed:links
+docker exec node-microservices-admin_backend-1 npm run seed:orders
+docker exec node-microservices-ambassador_backend-1 npm run seed:products
+docker exec node-microservices-ambassador_backend-1 npm run seed:links
+docker exec node-microservices-ambassador_backend-1 npm run seed:orders
+docker exec node-microservices-checkout_backend-1 npm run seed:products
+docker exec node-microservices-checkout_backend-1 npm run seed:links
+docker exec node-microservices-checkout_backend-1 npm run seed:orders
+
+# Optional: Update rankings cache in ambassador service
+docker exec ambassador_backend npm run update:rankings
 ```
 
 **Access the microservices:**
@@ -232,6 +259,62 @@ cd ../ambassador && npm run seed:links
 - Checkout Service API: http://localhost:8004
 - Kafka UI: http://localhost:8080
 - MailHog: http://localhost:8025
+
+## 📊 Data Migration from Monolith to Microservices
+
+The microservices architecture requires migrating data from the monolithic database. This is handled automatically by the seeders using environment variables.
+
+### How Data Migration Works
+
+1. **Monolith database must be running** on port `33066` (exposed by `node-ambassador/docker-compose.yaml`)
+2. **Microservice seeders connect to the monolith** using the `host.docker.internal` hostname
+3. **Data is copied from monolith to microservice databases** using TypeORM
+4. **Each service maintains its own copy** of the data it needs
+
+### Environment Variables for Migration
+
+Each microservice has the following environment variables configured in its `docker-compose.yaml`:
+
+```yaml
+OLD_DB_HOST: host.docker.internal  # Resolves to Docker gateway
+OLD_DB_PORT: 33066                  # Monolith database port
+OLD_DB_DATABASE: ambassador         # Monolith database name
+OLD_DB_USERNAME: root
+OLD_DB_PASSWORD: root
+```
+
+The `extra_hosts` configuration ensures `host.docker.internal` resolves correctly on Linux:
+
+```yaml
+extra_hosts:
+  - "host.docker.internal:host-gateway"
+```
+
+### Data Migration Commands
+
+Run these commands after both the monolith and microservices are running:
+
+```bash
+# Migrate users from monolith to users service
+docker exec users_ms npm run seed:users
+
+# Migrate products, links, and orders to admin service
+docker exec admin_backend npm run seed:products
+docker exec admin_backend npm run seed:links
+docker exec admin_backend npm run seed:orders
+
+# Migrate products, links, and orders to ambassador service
+docker exec ambassador_backend npm run seed:products
+docker exec ambassador_backend npm run seed:links
+docker exec ambassador_backend npm run seed:orders
+
+# Migrate products, links, and orders to checkout service
+docker exec checkout_backend npm run seed:products
+docker exec checkout_backend npm run seed:links
+docker exec checkout_backend npm run seed:orders
+```
+
+**Note:** Each service gets its own copy of the data because we're using the database-per-service pattern. Data consistency is maintained through Kafka events after the initial migration.
 
 ## 📊 Monitoring & Tools
 
@@ -363,11 +446,29 @@ npm run seed:orders         # Create sample orders
 npm run update:rankings     # Update ambassador rankings cache
 ```
 
-### Microservices Seeders (node-microservices/admin)
+### Microservices Seeders
+
+**Important:** Microservices seeders migrate data from the monolith database. The monolith must be running and seeded first.
+
 ```bash
-npm run seed:products       # Create sample products
-npm run seed:links          # Create sample affiliate links
-npm run seed:orders         # Create sample orders
+# Users Service
+docker exec users_ms npm run seed:users
+
+# Admin Service
+docker exec admin_backend npm run seed:products
+docker exec admin_backend npm run seed:links
+docker exec admin_backend npm run seed:orders
+
+# Ambassador Service
+docker exec ambassador_backend npm run seed:products
+docker exec ambassador_backend npm run seed:links
+docker exec ambassador_backend npm run seed:orders
+docker exec ambassador_backend npm run update:rankings
+
+# Checkout Service
+docker exec checkout_backend npm run seed:products
+docker exec checkout_backend npm run seed:links
+docker exec checkout_backend npm run seed:orders
 ```
 
 ## 🙏 Acknowledgments

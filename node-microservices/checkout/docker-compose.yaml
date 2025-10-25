@@ -18,6 +18,13 @@ services:
       DB_PASSWORD: root
       STRIPE_SECRET:
       CHECKOUT_URL: http://localhost:5000
+      OLD_DB_HOST: host.docker.internal
+      OLD_DB_PORT: 33066
+      OLD_DB_DATABASE: ambassador
+      OLD_DB_USERNAME: root
+      OLD_DB_PASSWORD: root
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - .:/app
       - /app/node_modules
@@ -65,6 +72,3 @@ services:
       - .dbdata:/var/lib/mysql
     networks:
       - checkout
-
-networks:
-  checkout:

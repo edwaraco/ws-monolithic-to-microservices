@@ -43,11 +43,11 @@ createConnection().then(async () => {
     const oldConnection = await createConnection({
             name: "old",
             type: "mysql",
-            host: "host.docker.internal",
-            port: 33066,
-            username: "root",
-            password: "root",
-            database: "ambassador",
+            host: process.env.OLD_DB_HOST || "host.docker.internal",
+            port: parseInt(process.env.OLD_DB_PORT || "33066"),
+            username: process.env.OLD_DB_USERNAME || "root",
+            password: process.env.OLD_DB_PASSWORD || "root",
+            database: process.env.OLD_DB_DATABASE || "ambassador",
             entities: [Order, OrderItem]
         }
     );

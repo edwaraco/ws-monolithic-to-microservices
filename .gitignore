@@ -9,7 +9,6 @@ maildir
 node_modules
 /dist
 
-
 # local env files
 .env
 .env.local

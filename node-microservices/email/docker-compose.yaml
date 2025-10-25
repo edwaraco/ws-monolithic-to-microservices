@@ -1,0 +1,21 @@
+services:
+  email_backend:
+    build: .
+    environment:
+      KAFKA_CLIENT: email-consumer
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_USERNAME:
+      KAFKA_PASSWORD:
+      KAFKA_TOPIC: email_topic
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    networks:
+      - users

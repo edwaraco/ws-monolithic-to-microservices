@@ -1,0 +1,39 @@
+services:
+  admin:
+    build:
+      context: ./react-admin
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    user: node
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000/api/admin
+    volumes:
+      - ./react-admin:/app
+      - /app/node_modules
+  
+  ambassador:
+    build:
+      context: ./react-ambassador
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    user: node
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000/api/ambassador
+    volumes:
+      - ./react-ambassador:/app
+      - /app/node_modules
+  
+  checkout:
+    build:
+      context: ./next-checkout
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    user: node
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000/api/checkout
+    volumes:
+      - ./next-checkout:/app
+      - /app/node_modules
